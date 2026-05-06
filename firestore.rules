@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY
+     * This ruleset implements a "Public Read, Curator Write" model. 
+     * Historical Eurovision data is accessible to all users (including anonymous and 
+     * non-authenticated visitors) to promote maximum reach. 
+     * 
+     * DATA STRUCTURE
+     * The database is organized into top-level collections representing core Eurovision 
+     * entities: Years, Countries, Eurostars, Entries, National Finals, and Media Assets. 
+     * Administrative privileges are managed via a dedicated /roles_admin collection.
+     * 
+     * KEY SECURITY DECISIONS
+     * 1. DBAC (Database Access Control): Admin status is determined by the presence 
+     *    of a user's UID in the /roles_admin collection.
+     * 2. Prototyping Flexibility: Rules enforce strict authorization (who can write) 
+     *    but allow flexible data shapes (what they write) to support rapid development.
+     * 3. Relational Integrity: On document creation, we ensure the internal 'id' field 
+     *    matches the document path ID.
+     * 
+     * DENORMALIZATION FOR AUTHORIZATION
+     * Because all content is public, denormalization for read-access is unnecessary. 
+     * For writes, we utilize a centralized admin role check to avoid cluttering 
+     * individual content documents with ownership fields, as these entities are 
+     * maintained by a collective of curators rather than individual owners.
+     */
+
+    // --- Helper Functions ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user has an entry in the admin roles collection. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** @description Checks if the authenticated user is the owner of the specific ID (used for self-lookup). */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Validates that a document exists and the user is an admin before modification. */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    /** @description Ensures that during creation, the internal ID matches the path ID. */
+    function isValidCreation(pathId) {
+      return isAdmin() && request.resource.data.id == pathId;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Collection for managing administrator (Curator) roles.
+     * @path /roles_admin/{adminId}
+     * @allow get: User checking their own admin status (get)
+     * @deny list: Public users listing all administrators.
+     * @principle Restricts role verification to the individual user or existing admins.
+     */
+    match /roles_admin/{adminId} {
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin(); // Only existing admins can manage curator access.
+    }
+
+    /**
+     * @description Eurovision Year entities.
+     * @path /years/{yearId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches yearId.
+     * @deny update: Non-admin users attempting to edit historical data.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /years/{yearId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(yearId);
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Countries participating in Eurovision.
+     * @path /countries/{countryId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches countryId.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /countries/{countryId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(countryId);
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Artists and performers (Eurostars).
+     * @path /eurostars/{eurostarId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches eurostarId.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /eurostars/{eurostarId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(eurostarId);
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Specific song entries for the contest.
+     * @path /entries/{entryId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches entryId.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /entries/{entryId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(entryId);
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description National selection events.
+     * @path /nationalFinals/{nationalFinalId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches nationalFinalId.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /nationalFinals/{nationalFinalId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(nationalFinalId);
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Metadata for images and video assets.
+     * @path /mediaAssets/{mediaAssetId}
+     * @allow get, list: Anyone (Public).
+     * @allow create: Admin providing data where data.id matches mediaAssetId.
+     * @principle Publicly readable content with curator-only write access.
+     */
+    match /mediaAssets/{mediaAssetId} {
+      allow get, list: if true;
+      allow create: if isValidCreation(mediaAssetId);
+      allow update, delete: if isExistingAdmin();
+    }
+  }
+}

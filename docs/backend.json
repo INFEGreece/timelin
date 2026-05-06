@@ -1,0 +1,435 @@
+{
+  "entities": {
+    "Year": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Year",
+      "type": "object",
+      "description": "Represents a specific year in Eurovision history, serving as a primary timeline anchor and container for events related to that year.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Year entity."
+        },
+        "yearNumber": {
+          "type": "number",
+          "description": "The four-digit year (e.g., 1956) for the Eurovision contest."
+        },
+        "hostCity": {
+          "type": "string",
+          "description": "The city that hosted the Eurovision contest for this year."
+        },
+        "hostCountryId": {
+          "type": "string",
+          "description": "Reference to the Country that hosted the contest. (Relationship: Country 1:N Year)"
+        },
+        "slogan": {
+          "type": "string",
+          "description": "The official slogan for the Eurovision contest in this year."
+        },
+        "theme": {
+          "type": "string",
+          "description": "The visual theme or concept for the Eurovision contest in this year."
+        },
+        "winnerEntryId": {
+          "type": "string",
+          "description": "Reference to the Entry that won the contest in this year. (Relationship: Entry 1:1 Year)"
+        },
+        "dateFinal": {
+          "type": "string",
+          "description": "The date of the Grand Final for this Eurovision year.",
+          "format": "date"
+        },
+        "numParticipatingCountries": {
+          "type": "number",
+          "description": "The total number of countries that participated in the contest this year."
+        },
+        "logoMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for the official logo of this Eurovision year. (Relationship: MediaAsset 1:N Year)"
+        },
+        "description": {
+          "type": "string",
+          "description": "A general description or summary of the Eurovision year, potentially including AI-generated historical context."
+        }
+      },
+      "required": [
+        "id",
+        "yearNumber",
+        "hostCity",
+        "hostCountryId",
+        "dateFinal",
+        "numParticipatingCountries"
+      ]
+    },
+    "Country": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Country",
+      "type": "object",
+      "description": "Represents a country that has participated in Eurovision.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Country entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the country (e.g., 'Sweden')."
+        },
+        "isoCode": {
+          "type": "string",
+          "description": "The ISO 3166-1 alpha-2 code for the country (e.g., 'SE')."
+        },
+        "flagMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for the country's flag. (Relationship: MediaAsset 1:N Country)"
+        },
+        "debutYearId": {
+          "type": "string",
+          "description": "Reference to the Year when this country first participated in Eurovision. (Relationship: Year 1:N Country)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "isoCode"
+      ]
+    },
+    "Eurostar": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Eurostar",
+      "type": "object",
+      "description": "Represents an artist, group, or performer who has participated in Eurovision.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Eurostar entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The stage name or official name of the artist/group."
+        },
+        "bio": {
+          "type": "string",
+          "description": "A short biography or description of the artist/group."
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "The birth date of the artist (if solo) or formation date of the group.",
+          "format": "date"
+        },
+        "countryId": {
+          "type": "string",
+          "description": "Reference to the primary Country associated with the artist (e.g., their home country). (Relationship: Country 1:N Eurostar)"
+        },
+        "profileImageMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for the artist's profile image. (Relationship: MediaAsset 1:N Eurostar)"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Entry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Entry",
+      "type": "object",
+      "description": "Represents a specific song and performance entered by a country in a given Eurovision year.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Entry entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the song performed."
+        },
+        "yearId": {
+          "type": "string",
+          "description": "Reference to the Year this entry participated. (Relationship: Year 1:N Entry)"
+        },
+        "countryId": {
+          "type": "string",
+          "description": "Reference to the Country that submitted this entry. (Relationship: Country 1:N Entry)"
+        },
+        "eurostarIds": {
+          "type": "array",
+          "description": "References to Eurostar entities who performed this entry. (Relationship: Eurostar N:N Entry)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lyrics": {
+          "type": "string",
+          "description": "The lyrics of the song."
+        },
+        "language": {
+          "type": "string",
+          "description": "The original language of the song."
+        },
+        "composer": {
+          "type": "string",
+          "description": "The composer(s) of the song."
+        },
+        "lyricist": {
+          "type": "string",
+          "description": "The lyricist(s) of the song."
+        },
+        "placementFinal": {
+          "type": "number",
+          "description": "The final placement (rank) of the entry in the Grand Final."
+        },
+        "pointsFinal": {
+          "type": "number",
+          "description": "The total points received in the Grand Final."
+        },
+        "semiFinalPlacement": {
+          "type": "number",
+          "description": "The placement (rank) of the entry in its Semi-Final, if applicable."
+        },
+        "semiFinalPoints": {
+          "type": "number",
+          "description": "The total points received in its Semi-Final, if applicable."
+        },
+        "videoMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for the official performance video or music video of the entry. (Relationship: MediaAsset 1:N Entry)"
+        },
+        "thumbnailMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for a thumbnail image of the entry's video. (Relationship: MediaAsset 1:N Entry)"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "yearId",
+        "countryId",
+        "eurostarIds",
+        "language"
+      ]
+    },
+    "NationalFinal": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "NationalFinal",
+      "type": "object",
+      "description": "Represents a national selection event where a country chooses its Eurovision entry.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the NationalFinal entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the national final (e.g., 'Melodifestivalen')."
+        },
+        "yearId": {
+          "type": "string",
+          "description": "Reference to the Year this national final selected an entry for. (Relationship: Year 1:N NationalFinal)"
+        },
+        "countryId": {
+          "type": "string",
+          "description": "Reference to the Country that organized this national final. (Relationship: Country 1:N NationalFinal)"
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the national final, including its format or notable events."
+        },
+        "winnerEntryId": {
+          "type": "string",
+          "description": "Reference to the Entry that won this national final and went on to Eurovision. (Relationship: Entry 1:1 NationalFinal)"
+        },
+        "dateFinal": {
+          "type": "string",
+          "description": "The date of the final show of this national selection.",
+          "format": "date"
+        },
+        "logoMediaAssetId": {
+          "type": "string",
+          "description": "Reference to a MediaAsset for the logo of this national final. (Relationship: MediaAsset 1:N NationalFinal)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "yearId",
+        "countryId"
+      ]
+    },
+    "MediaAsset": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MediaAsset",
+      "type": "object",
+      "description": "Represents an image or video file uploaded to the application, used for various content types across entities.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MediaAsset entity."
+        },
+        "filename": {
+          "type": "string",
+          "description": "The original filename of the uploaded asset."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL or path where the media asset is stored.",
+          "format": "uri"
+        },
+        "altText": {
+          "type": "string",
+          "description": "Alternative text for the media asset, used for accessibility."
+        },
+        "fileType": {
+          "type": "string",
+          "description": "The MIME type of the file (e.g., 'image/jpeg', 'video/mp4')."
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "The size of the media file in bytes."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time when the media asset was uploaded.",
+          "format": "date-time"
+        },
+        "caption": {
+          "type": "string",
+          "description": "A short caption or description for the media asset."
+        }
+      },
+      "required": [
+        "id",
+        "filename",
+        "url",
+        "altText",
+        "fileType",
+        "sizeBytes",
+        "uploadDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "UserRole",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection for managing administrator roles. The existence of a document signifies that the user (identified by {adminId}) has administrative privileges. Used for DBAC (Database Access Control) to secure write operations across the application's content. Content of the document is minimal, often just a timestamp or boolean, as existence is the key.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique Firebase Authentication UID of the administrator."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/years/{yearId}",
+        "definition": {
+          "entityName": "Year",
+          "schema": {
+            "$ref": "#/backend/entities/Year"
+          },
+          "description": "Top-level collection for all Eurovision 'Year' entities, representing a specific year in Eurovision history. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "yearId",
+              "description": "The unique identifier for a specific Eurovision year."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/countries/{countryId}",
+        "definition": {
+          "entityName": "Country",
+          "schema": {
+            "$ref": "#/backend/entities/Country"
+          },
+          "description": "Top-level collection for all 'Country' entities, representing countries that have participated in Eurovision. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "countryId",
+              "description": "The unique identifier for a country."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/eurostars/{eurostarId}",
+        "definition": {
+          "entityName": "Eurostar",
+          "schema": {
+            "$ref": "#/backend/entities/Eurostar"
+          },
+          "description": "Top-level collection for all 'Eurostar' entities, representing artists, groups, or performers. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "eurostarId",
+              "description": "The unique identifier for an artist or group."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/entries/{entryId}",
+        "definition": {
+          "entityName": "Entry",
+          "schema": {
+            "$ref": "#/backend/entities/Entry"
+          },
+          "description": "Top-level collection for all 'Entry' entities, representing a specific song and performance submitted by a country in a given year. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "entryId",
+              "description": "The unique identifier for a Eurovision song entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/nationalFinals/{nationalFinalId}",
+        "definition": {
+          "entityName": "NationalFinal",
+          "schema": {
+            "$ref": "#/backend/entities/NationalFinal"
+          },
+          "description": "Top-level collection for all 'NationalFinal' entities, representing national selection events. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "nationalFinalId",
+              "description": "The unique identifier for a national final event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/mediaAssets/{mediaAssetId}",
+        "definition": {
+          "entityName": "MediaAsset",
+          "schema": {
+            "$ref": "#/backend/entities/MediaAsset"
+          },
+          "description": "Top-level collection for all 'MediaAsset' entities, representing uploaded images or video files. All documents in this collection are publicly readable, with write access restricted to administrators.",
+          "params": [
+            {
+              "name": "mediaAssetId",
+              "description": "The unique identifier for a media asset."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for 'Eurovision Chronicle' prioritizes public read access for all historical content while securing all write operations to authorized administrators (curators). This design strictly adheres to the core principles of Authorization Independence, Structural Segregation, and DBAC (Database Access Control) using a dedicated roles collection.\n\n**Authorization Independence:** The design achieves authorization independence by segregating administrative roles into a dedicated top-level collection: `/roles_admin/{adminId}`. Content entities such as `Year`, `Country`, `Eurostar`, `Entry`, `NationalFinal`, and `MediaAsset` are stored in top-level collections (e.g., `/years/{yearId}`). Authorization for writing to these content collections is determined *globally* by checking the existence of `request.auth.uid` within the `/roles_admin` collection, rather than by relying on attributes within parent documents or denormalized fields within each content document. This eliminates the need for `get()` calls on content data within security rules to resolve permissions based on document relationships, thus supporting atomic operations and simplifying rule logic. All content data is publicly readable, meaning no document-specific authorization is required for read access.\n\n**Structural Segregation & QAPs:** Each content entity (Year, Country, Eurostar, Entry, NationalFinal, MediaAsset) is housed in its own top-level collection. This ensures that all documents within a given collection share a homogeneous security posture: public read access and administrator-only write access. This structural segregation simplifies security rules significantly, as the `allow read: true` rule for these collections inherently supports secure `list` operations for all public users without needing to filter results based on permissions. For administrative write operations, the `isAdmin()` function (implicitly checking the `/roles_admin` collection) allows `list` and `get` for authorized curators, enabling full content management. There are no mixed-security content types within a single collection (e.g., public posts and private drafts), which further simplifies rule writing and debugging."
+  }
+}
