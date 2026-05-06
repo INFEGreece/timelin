@@ -8,6 +8,7 @@ import { ChevronRight, Calendar } from "lucide-react";
 import { YEARS, EurovisionYear } from "@/lib/mock-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export function EurovisionTimeline() {
   const [activeYear, setActiveYear] = useState<EurovisionYear>(YEARS[0]);
