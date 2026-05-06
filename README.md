@@ -41,18 +41,14 @@ firebase deploy --only hosting
 
 ### 5. Connect your Subdomain
 1. Go to the [Firebase Console](https://console.firebase.google.com/).
-2. Navigate to **Hosting** > **Add Custom Domain**.
-3. Enter `timeline.infegreece.com`.
-4. Firebase will provide you with **A Records** or a **CNAME**. 
-5. Log into your domain registrar (where you bought infegreece.com) and add these DNS records.
+2. Select your project: **studio-1816605125-5e14d**.
+3. In the left sidebar, go to **Build** > **Hosting**.
+4. Scroll down to the "Domains" section and click **Add Custom Domain**.
+5. Enter your subdomain: `timeline.infegreece.com`.
+6. Firebase will provide you with **A Records** or a **CNAME**. 
+7. Log into your domain registrar (where you bought infegreece.com) and add these DNS records to your settings.
 
 ### Important Note on AI Features
 Because this is a **Static Export**:
 - **Authentication & Firestore:** These will work perfectly! You can still log in and manage data.
 - **AI "Historical Insight":** This feature uses "Server Actions" which require a dynamic server. On a static site, clicking "Reveal Fact" will show an error. To use AI on a static site, you would need to refactor the AI flows into client-side API calls to a separate Firebase Function (which may incur minimal costs).
-
-## Curator Setup
-1. Create a user in **Firebase Console > Authentication**.
-2. Note their **UID**.
-3. Create a document in **Firestore > roles_admin** where the Document ID is that **UID**.
-4. Log in at `/admin/login/`.
