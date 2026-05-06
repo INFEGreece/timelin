@@ -9,10 +9,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useFirebase, initiateEmailSignIn } from "@/firebase";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { auth, user, isUserLoading } = useFirebase();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,8 +28,28 @@ export default function AdminLoginPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    initiateEmailSignIn(auth, email, password);
-    // Error handling is managed by the global FirebaseErrorListener
+    
+    initiateEmailSignIn(auth, email, password)
+      .then(() => {
+        // Success handled by useEffect and onAuthStateChanged
+      })
+      .catch((error: any) => {
+        setLoading(false);
+        let message = "An error occurred during sign-in.";
+        
+        // Handle specific Firebase Auth error codes
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+          message = "Invalid email or password. Please verify your credentials.";
+        } else if (error.code === 'auth/too-many-requests') {
+          message = "Too many failed attempts. Please try again later.";
+        }
+
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: message,
+        });
+      });
   };
 
   return (
