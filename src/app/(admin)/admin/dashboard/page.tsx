@@ -8,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking, useCollection } from "@/firebase";
+import { doc, collection, query, limit } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
 export default function AdminDashboard() {
@@ -23,6 +23,13 @@ export default function AdminDashboard() {
   }, [firestore, user]);
 
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
+
+  const yearsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'years'), limit(5));
+  }, [firestore]);
+
+  const { data: recentYears, isLoading: isYearsLoading } = useCollection(yearsQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -39,7 +46,6 @@ export default function AdminDashboard() {
       role: 'curator',
       assignedAt: new Date().toISOString() 
     }, { merge: true });
-    // The useDoc hook will automatically update the UI when the document is created
   };
 
   if (isUserLoading || isAdminRoleLoading) {
@@ -86,10 +92,6 @@ export default function AdminDashboard() {
             <h1 className="text-xl font-bold font-headline">Overview</h1>
           </div>
           <div className="flex items-center gap-4">
-            <div className="relative hidden md:block">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <input type="search" placeholder="Search entries..." className="h-9 w-64 rounded-lg bg-muted pl-8 pr-4 text-sm" />
-            </div>
             <Link href="/" target="_blank">
               <Button variant="outline" size="sm" className="gap-2">
                 View Site <ExternalLink className="h-4 w-4" />
@@ -110,38 +112,45 @@ export default function AdminDashboard() {
             <Card className="lg:col-span-2 shadow-sm border-none">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <div className="space-y-1">
-                  <CardTitle className="text-xl font-headline">Recent Entries</CardTitle>
+                  <CardTitle className="text-xl font-headline">Recent Years</CardTitle>
                   <CardDescription>Latest historical content added to the archive.</CardDescription>
                 </div>
-                <Button size="sm" className="bg-primary hover:bg-primary/90 text-white rounded-lg">
-                  <Plus className="h-4 w-4 mr-1" /> New Entry
-                </Button>
+                <Link href="/admin/years/new">
+                  <Button size="sm" className="bg-primary hover:bg-primary/90 text-white rounded-lg">
+                    <Plus className="h-4 w-4 mr-1" /> New Year
+                  </Button>
+                </Link>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {[
-                    { year: "2024", city: "Malmö", status: "Published", date: "2 days ago" },
-                    { year: "2023", city: "Liverpool", status: "Published", date: "1 week ago" },
-                    { year: "1974", city: "Brighton", status: "Review", date: "3 hours ago" }
-                  ].map((row, i) => (
-                    <div key={i} className="flex items-center justify-between p-4 rounded-xl border hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold">
-                          {row.year}
-                        </div>
-                        <div>
-                          <p className="font-bold text-foreground">{row.city}</p>
-                          <p className="text-xs text-muted-foreground">Updated {row.date}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Badge variant={row.status === "Published" ? "default" : "secondary"}>
-                          {row.status}
-                        </Badge>
-                        <Button variant="ghost" size="sm">Edit</Button>
-                      </div>
+                  {isYearsLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
-                  ))}
+                  ) : recentYears && recentYears.length > 0 ? (
+                    recentYears.map((row) => (
+                      <div key={row.id} className="flex items-center justify-between p-4 rounded-xl border hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold">
+                            {row.yearNumber}
+                          </div>
+                          <div>
+                            <p className="font-bold text-foreground">{row.hostCity}</p>
+                            <p className="text-xs text-muted-foreground">{row.hostCountryId}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Link href={`/admin/years/${row.id}`}>
+                            <Button variant="ghost" size="sm">Edit</Button>
+                          </Link>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No years found. Add your first one!
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -156,14 +165,6 @@ export default function AdminDashboard() {
                   <ImageIcon className="h-8 w-8 text-primary/40 mb-2" />
                   <p className="text-sm font-medium text-foreground">Click or Drag to Upload</p>
                   <p className="text-xs text-muted-foreground mt-1">Supports JPG, PNG, WEBP (Max 5MB)</p>
-                </div>
-                <div className="mt-6 space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Recent Media</p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="aspect-square rounded-lg bg-muted animate-pulse" />
-                    ))}
-                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -183,13 +184,17 @@ function AdminSidebar({ auth }: { auth: any }) {
       <SidebarContent className="p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton isActive>
-              <LayoutDashboard /> Dashboard
+            <SidebarMenuButton asChild isActive>
+              <Link href="/admin/dashboard">
+                <LayoutDashboard /> Dashboard
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton>
-              <Calendar /> Years & Eras
+            <SidebarMenuButton asChild>
+              <Link href="/admin/years">
+                <Calendar /> Years & Eras
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
