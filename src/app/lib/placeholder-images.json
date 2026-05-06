@@ -1,0 +1,34 @@
+{
+  "placeholderImages": [
+    {
+      "id": "hero-esc",
+      "description": "Eurovision Stage lighting",
+      "imageUrl": "https://picsum.photos/seed/eurovision-stage/1200/600",
+      "imageHint": "concert stage"
+    },
+    {
+      "id": "esc-1974",
+      "description": "ABBA at Eurovision 1974",
+      "imageUrl": "https://picsum.photos/seed/abba-1974/800/600",
+      "imageHint": "abba eurovision"
+    },
+    {
+      "id": "esc-2023",
+      "description": "Loreen Tattoo 2023",
+      "imageUrl": "https://picsum.photos/seed/loreen/800/600",
+      "imageHint": "loreen eurovision"
+    },
+    {
+      "id": "national-final",
+      "description": "Melodifestivalen stage",
+      "imageUrl": "https://picsum.photos/seed/melfest/800/600",
+      "imageHint": "music festival"
+    },
+    {
+      "id": "country-flag",
+      "description": "Vibrant flags of Europe",
+      "imageUrl": "https://picsum.photos/seed/europe-flags/800/600",
+      "imageHint": "european flags"
+    }
+  ]
+}
