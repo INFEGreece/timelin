@@ -3,36 +3,56 @@
 
 This application is built with Next.js 15, Firebase, and GenAI (Genkit).
 
-## Deployment Instructions for `timeline.infegreece.com` (Static Hosting)
+## Deployment Guide for `timeline.infegreece.com` (Static Free Tier)
 
-If you wish to use the **free tier** of Firebase Hosting (Standard) and avoid the costs of a dynamic server:
+To host your website for free on Firebase Hosting without a dynamic server, follow these steps:
 
-### 1. Build the Static Files
-1. Run `npm run build` in your local environment.
-2. Next.js will generate a folder named `out` in your project root. This folder contains all the HTML, CSS, and JavaScript files for your website.
+### 1. Prepare for Static Export
+The project is already configured for static export in `next.config.ts`. This means when you build the app, it generates a folder of standard HTML/CSS/JS files.
 
-### 2. Deploy via Firebase CLI
-1. Install the Firebase CLI if you haven't: `npm install -g firebase-tools`.
-2. Login: `firebase login`.
-3. Initialize your project: `firebase init hosting`.
-   - Select your project: `studio-1816605125-5e14d`.
-   - When asked for the public directory, type `out`.
-   - Configure as a single-page app? `Yes`.
-   - Set up automatic builds with GitHub? `Yes` (recommended).
-4. Deploy: `firebase deploy --only hosting`.
+### 2. Build the Project
+In your terminal, run the following command:
+```bash
+npm run build
+```
+This will create a folder named `out` in your project root. **This folder contains your entire website.**
 
-### 3. Connect Your Subdomain
-1. In the [Firebase Console](https://console.firebase.google.com/), go to **Hosting**.
-2. Click **Add Custom Domain**.
+### 3. Initialize Firebase Hosting
+If you haven't already, install the Firebase CLI and login:
+```bash
+npm install -g firebase-tools
+firebase login
+```
+
+Then, initialize hosting in your project:
+```bash
+firebase init hosting
+```
+- **Project Setup:** Select your existing project (`studio-1816605125-5e14d`).
+- **Public Directory:** Type `out` (This is critical! Do not use the default `public`).
+- **Single Page App:** Type `Yes`.
+- **GitHub Action:** Optional, but recommended for automatic updates.
+
+### 4. Deploy to Firebase
+Run the deployment command:
+```bash
+firebase deploy --only hosting
+```
+
+### 5. Connect your Subdomain
+1. Go to the [Firebase Console](https://console.firebase.google.com/).
+2. Navigate to **Hosting** > **Add Custom Domain**.
 3. Enter `timeline.infegreece.com`.
-4. Follow the DNS instructions provided to verify ownership and point your domain to the static files.
+4. Firebase will provide you with **A Records** or a **CNAME**. 
+5. Log into your domain registrar (where you bought infegreece.com) and add these DNS records.
 
-### 4. Important Trade-offs
-- **Static Auth & Firestore:** The login and data fetching will work perfectly on a static site.
-- **AI Features:** The "Historical Context AI" features use Server Actions, which **will not work** in a static export. To keep AI, you would need to use Firebase App Hosting (Blaze Plan).
+### Important Note on AI Features
+Because this is a **Static Export**:
+- **Authentication & Firestore:** These will work perfectly! You can still log in and manage data.
+- **AI "Historical Insight":** This feature uses "Server Actions" which require a dynamic server. On a static site, clicking "Reveal Fact" will show an error. To use AI on a static site, you would need to refactor the AI flows into client-side API calls to a separate Firebase Function (which may incur minimal costs).
 
-## Curator Login Data
-To log in as a curator:
-1. Go to your **Firebase Console > Authentication** and manually add a user with an email and password.
-2. Go to **Firestore > roles_admin** and create a document where the **ID is the UID** of the user you just created.
-3. You can then log in at `/admin/login`.
+## Curator Setup
+1. Create a user in **Firebase Console > Authentication**.
+2. Note their **UID**.
+3. Create a document in **Firestore > roles_admin** where the Document ID is that **UID**.
+4. Log in at `/admin/login/`.
