@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserCircle, Lock, Loader2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,18 +8,26 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
+import { useFirebase, initiateEmailSignIn } from "@/firebase";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { auth, user, isUserLoading } = useFirebase();
   const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  useEffect(() => {
+    if (user && !isUserLoading) {
+      router.push("/admin/dashboard");
+    }
+  }, [user, isUserLoading, router]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate auth
-    setTimeout(() => {
-      router.push("/admin/dashboard");
-    }, 1500);
+    initiateEmailSignIn(auth, email, password);
+    // Error handling is managed by the global FirebaseErrorListener
   };
 
   return (
@@ -42,7 +50,15 @@ export default function AdminLoginPage() {
               <Label htmlFor="email">Email address</Label>
               <div className="relative">
                 <UserCircle className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="admin@eurovision.org" className="pl-10 rounded-xl" required />
+                <Input 
+                  id="email" 
+                  type="email" 
+                  placeholder="admin@eurovision.org" 
+                  className="pl-10 rounded-xl" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required 
+                />
               </div>
             </div>
             <div className="space-y-2">
@@ -52,12 +68,19 @@ export default function AdminLoginPage() {
               </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input id="password" type="password" className="pl-10 rounded-xl" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  className="pl-10 rounded-xl" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required 
+                />
               </div>
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-12 text-lg font-medium">
+            <Button type="submit" disabled={loading || isUserLoading} className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-12 text-lg font-medium">
               {loading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : "Sign In"}
             </Button>
           </CardFooter>

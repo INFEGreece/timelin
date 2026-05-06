@@ -1,16 +1,55 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, Calendar, Users, Music, Flag, Image as ImageIcon, Settings, LogOut, Plus, Search, ExternalLink } from "lucide-react";
+import { LayoutDashboard, Calendar, Users, Music, Flag, Image as ImageIcon, Settings, LogOut, Plus, Search, ExternalLink, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { signOut } from "firebase/auth";
 
 export default function AdminDashboard() {
+  const router = useRouter();
+  const { auth, user, isUserLoading, firestore } = useFirebase();
+
+  const adminDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'roles_admin', user.uid);
+  }, [firestore, user]);
+
+  const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/admin/login");
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || isAdminRoleLoading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user || !adminRole) {
+    return (
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background p-4 text-center space-y-4">
+        <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
+        <p className="text-muted-foreground">You do not have curator privileges. Please contact an administrator.</p>
+        <Button onClick={() => signOut(auth)}>Sign Out</Button>
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
-      <AdminSidebar />
+      <AdminSidebar auth={auth} />
       <SidebarInset className="bg-muted/30">
         <header className="flex h-16 shrink-0 items-center justify-between px-6 border-b bg-white">
           <div className="flex items-center gap-4">
@@ -106,7 +145,7 @@ export default function AdminDashboard() {
   );
 }
 
-function AdminSidebar() {
+function AdminSidebar({ auth }: { auth: any }) {
   return (
     <Sidebar>
       <SidebarHeader className="h-16 flex items-center px-6 border-b">
@@ -154,11 +193,12 @@ function AdminSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/admin/login">
-              <SidebarMenuButton className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                <LogOut /> Log Out
-              </SidebarMenuButton>
-            </Link>
+            <SidebarMenuButton 
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={() => signOut(auth)}
+            >
+              <LogOut /> Log Out
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
