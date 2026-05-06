@@ -1,7 +1,10 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  output: 'export', // This enables static HTML export
+  trailingSlash: true, // Recommended for static hosting
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -9,6 +12,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
+    unoptimized: true, // Required for static export as Next.js image optimization requires a server
     remotePatterns: [
       {
         protocol: 'https',
