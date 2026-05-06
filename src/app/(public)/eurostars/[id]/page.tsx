@@ -2,17 +2,33 @@
 
 import { use } from "react";
 import { Navigation } from "@/components/Navigation";
-import { ARTISTS } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Star, Music, Award, Globe } from "lucide-react";
+import { ArrowLeft, Star, Music, Award, Globe, Loader2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { HistoricalContextAI } from "@/components/HistoricalContextAI";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 export default function ArtistDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const artist = ARTISTS.find(a => a.id === id);
+  const { firestore } = useFirebase();
+
+  const artistRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'eurostars', id);
+  }, [firestore, id]);
+
+  const { data: artist, isLoading } = useDoc(artistRef);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!artist) {
     return (
@@ -44,12 +60,12 @@ export default function ArtistDetailPage({ params }: { params: Promise<{ id: str
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
             <div className="absolute bottom-12 left-12 right-12 text-white space-y-4">
-              <Badge className="bg-primary/90 text-white border-none">{artist.country}</Badge>
+              <Badge className="bg-primary/90 text-white border-none">{artist.countryId || "Eurostar"}</Badge>
               <h1 className="text-6xl font-headline font-bold leading-tight">{artist.name}</h1>
               <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
                   <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
-                  <span className="font-bold">{artist.bestResult}</span>
+                  <span className="font-bold">Archival Legend</span>
                 </div>
               </div>
             </div>
@@ -62,10 +78,10 @@ export default function ArtistDetailPage({ params }: { params: Promise<{ id: str
                 <div className="h-px flex-1 bg-border" />
               </div>
               <p className="text-2xl font-body text-foreground/80 leading-relaxed italic">
-                {artist.bio}
+                {artist.bio || "Their journey through the Eurovision Song Contest remains a celebrated part of our musical heritage."}
               </p>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Beyond their historic victory, {artist.name} has become a cultural icon representing the spirit of {artist.country}. Their journey through the Eurovision Song Contest remains one of the most celebrated in the archive's history.
+                Beyond their historic participation, {artist.name} has left an indelible mark on the contest. Their performances are often cited as defining moments for {artist.countryId || "their nation"} and the wider Eurovision community.
               </p>
             </section>
 
@@ -74,19 +90,15 @@ export default function ArtistDetailPage({ params }: { params: Promise<{ id: str
                 <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary">
                   <Music className="h-6 w-6" />
                 </div>
-                <h4 className="font-bold">Eras Active</h4>
-                <div className="flex flex-wrap gap-2">
-                  {artist.yearsActive.map(y => (
-                    <Badge key={y} variant="secondary" className="rounded-md">{y}</Badge>
-                  ))}
-                </div>
+                <h4 className="font-bold">Born/Formed</h4>
+                <p className="text-sm text-muted-foreground">{artist.birthDate || "Unknown"}</p>
               </div>
               <div className="p-6 rounded-3xl bg-white border shadow-sm space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                   <Globe className="h-6 w-6" />
                 </div>
                 <h4 className="font-bold">Impact</h4>
-                <p className="text-sm text-muted-foreground">Global tours, million-selling albums, and a legacy that spans generations.</p>
+                <p className="text-sm text-muted-foreground">A legacy that spans across borders and generations of Eurovision fans.</p>
               </div>
             </div>
 
@@ -96,7 +108,7 @@ export default function ArtistDetailPage({ params }: { params: Promise<{ id: str
               <h4 className="font-headline font-bold text-2xl mb-6">Accolades & Achievements</h4>
               <div className="space-y-4">
                 {[
-                  { icon: Award, label: "Diamond Sales Certificate" },
+                  { icon: Award, label: "Archive Spotlight Artist" },
                   { icon: Star, label: "Eurovision Hall of Fame" },
                   { icon: Globe, label: "Cultural Ambassador" }
                 ].map((item, i) => (

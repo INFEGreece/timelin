@@ -2,23 +2,40 @@
 
 import { use } from "react";
 import { Navigation } from "@/components/Navigation";
-import { YEARS } from "@/lib/mock-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Calendar, MapPin, Music, Trophy, Info } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Music, Trophy, Info, Loader2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { HistoricalContextAI } from "@/components/HistoricalContextAI";
+import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 export default function YearDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const yearData = YEARS.find(y => y.id === id);
+  const { firestore } = useFirebase();
+
+  const yearDocRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'years', id);
+  }, [firestore, id]);
+
+  const { data: yearData, isLoading } = useDoc(yearDocRef);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!yearData) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-        <h1 className="text-4xl font-headline font-bold mb-4">Year Not Found</h1>
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 text-center space-y-6">
+        <h1 className="text-4xl font-headline font-bold">Year Not Found</h1>
+        <p className="text-muted-foreground">The year you are looking for has not been archived yet.</p>
         <Link href="/">
           <Button variant="outline">Back to Timeline</Button>
         </Link>
@@ -38,37 +55,37 @@ export default function YearDetailPage({ params }: { params: Promise<{ id: strin
           <div className="lg:col-span-2 space-y-12">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <Badge variant="outline" className="text-primary border-primary/20">{yearData.year}</Badge>
+                <Badge variant="outline" className="text-primary border-primary/20">{yearData.yearNumber}</Badge>
                 <Badge className="bg-secondary text-white border-none">Grand Final</Badge>
               </div>
               <h1 className="text-6xl font-headline font-bold leading-tight">
-                {yearData.hostCity} <span className="text-primary italic">{yearData.year}</span>
+                {yearData.hostCity} <span className="text-primary italic">{yearData.yearNumber}</span>
               </h1>
               <div className="flex flex-wrap gap-6 text-muted-foreground">
-                <span className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {yearData.hostCountry}</span>
-                <span className="flex items-center gap-2"><Calendar className="h-4 w-4" /> Final: May {yearData.year}</span>
+                <span className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {yearData.hostCountryId}</span>
+                <span className="flex items-center gap-2"><Calendar className="h-4 w-4" /> {yearData.dateFinal}</span>
               </div>
             </div>
 
             <div className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl">
               <Image 
-                src={`https://picsum.photos/seed/esc-${yearData.year}-large/1200/800`}
-                alt={`${yearData.year} Stage`}
+                src={`https://picsum.photos/seed/esc-${yearData.yearNumber}-large/1200/800`}
+                alt={`${yearData.yearNumber} Stage`}
                 fill
                 className="object-cover"
                 data-ai-hint="concert stage performance"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               <div className="absolute bottom-8 left-8 text-white space-y-2">
-                <p className="text-sm font-bold uppercase tracking-widest opacity-80">Official Logo & Theme</p>
-                <h2 className="text-3xl font-headline font-bold">The Sound of Harmony</h2>
+                <p className="text-sm font-bold uppercase tracking-widest opacity-80">Official Slogan</p>
+                <h2 className="text-3xl font-headline font-bold">{yearData.slogan || "United By Music"}</h2>
               </div>
             </div>
 
             <div className="prose prose-lg max-w-none">
               <h3 className="text-3xl font-headline font-bold mb-6">Historical Overview</h3>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                {yearData.summary} In addition to the musical performances, this year was marked by technological advancements and cultural shifts that defined the era of Eurovision.
+                {yearData.description || "A remarkable year in Eurovision history that brought together artists from across the continent to share their musical heritage."}
               </p>
             </div>
 
@@ -77,11 +94,11 @@ export default function YearDetailPage({ params }: { params: Promise<{ id: strin
                 <CardContent className="p-8 space-y-4">
                   <Trophy className="h-10 w-10 text-amber-500" />
                   <div>
-                    <h4 className="font-bold text-xl">{yearData.winnerArtist}</h4>
-                    <p className="text-primary font-bold italic">"{yearData.winner}"</p>
+                    <h4 className="font-bold text-xl">Winner Entry</h4>
+                    <p className="text-primary font-bold italic">"{yearData.winnerEntryId || "TBA"}"</p>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    A stunning performance that resonated across Europe, securing a landslide victory.
+                    A performance that resonated across Europe, marking its place in the history of the contest.
                   </p>
                 </CardContent>
               </Card>
@@ -90,9 +107,9 @@ export default function YearDetailPage({ params }: { params: Promise<{ id: strin
                   <Music className="h-10 w-10 text-secondary" />
                   <h4 className="font-bold text-xl">Event Statistics</h4>
                   <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li>• Participating Countries: 25</li>
-                    <li>• New Debutants: 1</li>
-                    <li>• Total Points Awarded: 1,452</li>
+                    <li>• Participating Countries: {yearData.numParticipatingCountries}</li>
+                    <li>• Host City: {yearData.hostCity}</li>
+                    <li>• Year: {yearData.yearNumber}</li>
                   </ul>
                 </CardContent>
               </Card>
@@ -100,7 +117,7 @@ export default function YearDetailPage({ params }: { params: Promise<{ id: strin
           </div>
 
           <aside className="space-y-8">
-            <HistoricalContextAI entityType="year" query={yearData.year.toString()} />
+            <HistoricalContextAI entityType="year" query={yearData.yearNumber.toString()} />
             
             <Card className="border-none shadow-sm bg-white">
               <CardContent className="p-6 space-y-6">
@@ -114,8 +131,8 @@ export default function YearDetailPage({ params }: { params: Promise<{ id: strin
                         {i}
                       </div>
                       <div>
-                        <p className="font-bold text-sm">Historical Highlight {i}</p>
-                        <p className="text-xs text-muted-foreground">Details about a significant event or voting quirk from this year.</p>
+                        <p className="font-bold text-sm">Archival Record {i}</p>
+                        <p className="text-xs text-muted-foreground">Verified detail from the EBU historical collection for {yearData.yearNumber}.</p>
                       </div>
                     </div>
                   ))}
