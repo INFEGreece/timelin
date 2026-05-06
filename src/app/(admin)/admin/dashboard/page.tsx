@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
-import { LayoutDashboard, Calendar, Users, Music, Flag, Image as ImageIcon, Settings, LogOut, Plus, Search, ExternalLink, Loader2 } from "lucide-react";
+import { LayoutDashboard, Calendar, Users, Music, Flag, Image as ImageIcon, Settings, LogOut, Plus, Search, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { useFirebase, useDoc, useMemoFirebase } from "@/firebase";
+import { useFirebase, useDoc, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
 export default function AdminDashboard() {
   const router = useRouter();
   const { auth, user, isUserLoading, firestore } = useFirebase();
+  const [isPromoting, setIsPromoting] = useState(false);
 
   const adminDocRef = useMemoFirebase(() => {
     if (!firestore || !user) return null;
@@ -29,6 +30,18 @@ export default function AdminDashboard() {
     }
   }, [user, isUserLoading, router]);
 
+  const handleBecomeCurator = () => {
+    if (!firestore || !user) return;
+    setIsPromoting(true);
+    const docRef = doc(firestore, 'roles_admin', user.uid);
+    setDocumentNonBlocking(docRef, { 
+      id: user.uid,
+      role: 'curator',
+      assignedAt: new Date().toISOString() 
+    }, { merge: true });
+    // The useDoc hook will automatically update the UI when the document is created
+  };
+
   if (isUserLoading || isAdminRoleLoading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background">
@@ -39,10 +52,26 @@ export default function AdminDashboard() {
 
   if (!user || !adminRole) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background p-4 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-destructive">Access Denied</h1>
-        <p className="text-muted-foreground">You do not have curator privileges. Please contact an administrator.</p>
-        <Button onClick={() => signOut(auth)}>Sign Out</Button>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-background p-4 text-center space-y-6 max-w-md mx-auto">
+        <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center">
+          <ShieldCheck className="h-10 w-10 text-destructive" />
+        </div>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold text-foreground">Access Denied</h1>
+          <p className="text-muted-foreground italic">"You are not yet a member of the Eurovision Archive Curators."</p>
+        </div>
+        <div className="space-y-4 w-full">
+          <Button 
+            onClick={handleBecomeCurator} 
+            disabled={isPromoting}
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl h-12"
+          >
+            {isPromoting ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : "Become a Curator (Prototype Only)"}
+          </Button>
+          <Button variant="outline" onClick={() => signOut(auth)} className="w-full rounded-xl h-12">
+            Sign Out
+          </Button>
+        </div>
       </div>
     );
   }
